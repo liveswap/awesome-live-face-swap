@@ -1,0 +1,35 @@
+{
+  "name": "LiveSwap 9x16 TikTok LIVE & Shorts Vertical",
+  "resolution": { "base_width": 1080, "base_height": 1920 },
+  "current_scene": "1 - Vertical AI Character (Chat-Safe Framing)",
+  "current_program_scene": "1 - Vertical AI Character (Chat-Safe Framing)",
+  "scene_order": [
+    { "name": "1 - Vertical AI Character (Chat-Safe Framing)" },
+    { "name": "2 - Safe Intermission Slate" }
+  ],
+  "sources": [
+    {
+      "id": "scene",
+      "name": "1 - Vertical AI Character (Chat-Safe Framing)",
+      "settings": {
+        "items": [
+          {
+            "name": "LiveSwap Output (Upper Two-Thirds Safe Zone)",
+            "visible": true,
+            "bounds_type": 2,
+            "bounds": { "x": 1080.0, "y": 1350.0 },
+            "pos": { "x": 0.0, "y": 60.0 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene",
+      "name": "2 - Safe Intermission Slate",
+      "settings": {
+        "items": []
+      }
+    }
+  ],
+  "notes": "Set OBS Settings -> Video -> Base & Output Resolution to 1080x1920. Places your AI character in the upper 1350px so TikTok LIVE bottom chat comments never cover the mouth. Full guide: https://liveswap.ai/ai-face-swap-camera"
+}

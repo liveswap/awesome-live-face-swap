@@ -1,0 +1,57 @@
+{
+  "name": "LiveSwap 16x9 Gaming + Character Cam",
+  "current_scene": "2 - Gameplay + Corner AI Cam",
+  "current_program_scene": "2 - Gameplay + Corner AI Cam",
+  "scene_order": [
+    { "name": "1 - Fullscreen Character Cam" },
+    { "name": "2 - Gameplay + Corner AI Cam" },
+    { "name": "3 - Safe BRB Intermission (No Raw Webcam)" }
+  ],
+  "sources": [
+    {
+      "id": "scene",
+      "name": "1 - Fullscreen Character Cam",
+      "settings": {
+        "items": [
+          {
+            "name": "LiveSwap Output (Window or Virtual Cam)",
+            "visible": true,
+            "bounds_type": 2,
+            "bounds": { "x": 1920.0, "y": 1080.0 },
+            "pos": { "x": 0.0, "y": 0.0 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene",
+      "name": "2 - Gameplay + Corner AI Cam",
+      "settings": {
+        "items": [
+          {
+            "name": "Game / Display Capture",
+            "visible": true,
+            "bounds_type": 2,
+            "bounds": { "x": 1920.0, "y": 1080.0 },
+            "pos": { "x": 0.0, "y": 0.0 }
+          },
+          {
+            "name": "LiveSwap Output (Window or Virtual Cam)",
+            "visible": true,
+            "bounds_type": 2,
+            "bounds": { "x": 480.0, "y": 360.0 },
+            "pos": { "x": 1408.0, "y": 688.0 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene",
+      "name": "3 - Safe BRB Intermission (No Raw Webcam)",
+      "settings": {
+        "items": []
+      }
+    }
+  ],
+  "notes": "Import via OBS Studio -> Scene Collection -> Import. Point 'LiveSwap Output (Window or Virtual Cam)' at either the clean browser pop-up window (Window Capture / macOS Screen Capture) or LiveSwap Camera from https://liveswap.ai/downloads."
+}

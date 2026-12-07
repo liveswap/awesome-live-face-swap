@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LiveSwap 60fps Lip-Sync & Virtual Camera Offset Meter</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1115;
+        --panel: #171a21;
+        --line: #2a2f3a;
+        --ink: #f3f4f6;
+        --muted: #9ca3af;
+        --accent: #2858ff;
+        --flash: #22c55e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 20px 48px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        letter-spacing: -0.02em;
+      }
+      p.lead {
+        margin: 0 0 24px;
+        color: var(--muted);
+        max-width: 72ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      @media (max-width: 760px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        padding: 18px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      select,
+      button,
+      input {
+        font: inherit;
+      }
+      select,
+      input[type='number'] {
+        width: 100%;
+        padding: 9px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #0b0d11;
+        color: var(--ink);
+        margin-bottom: 12px;
+      }
+      video {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #050608;
+        border-radius: 10px;
+        object-fit: cover;
+        display: block;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin: 20px 0;
+      }
+      button {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #222631;
+        color: var(--ink);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .slate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        margin-bottom: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .slate.is-beat {
+        border-color: var(--flash);
+        box-shadow: inset 0 0 0 2px var(--flash);
+      }
+      .clock {
+        font-size: 28px;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .calc {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        align-items: end;
+      }
+      @media (max-width: 760px) {
+        .calc {
+          grid-template-columns: 1fr;
+        }
+      }
+      .result {
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: #0b0d11;
+        border: 1px solid var(--line);
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      a {
+        color: #7aa2ff;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>60fps Lip-Sync &amp; Virtual Camera Offset Meter</h1>
+      <p class="lead">
+        100% local browser utility—no video or audio leaves your machine. Open
+        your raw physical webcam on the left and your AI virtual camera
+        (<code>LiveSwap Camera</code> or <code>OBS Virtual Camera</code>) on the
+        right, film the screen at 60fps on your phone while clapping once, and
+        convert the frame gap into your exact OBS microphone
+        <strong>Sync Offset (ms)</strong>.
+      </p>
+
+      <div class="toolbar">
+        <button id="unlockBtn" class="primary" type="button">
+          1. Enable Camera List
+        </button>
+        <button id="metronomeBtn" type="button">
+          2. Start 1-Second Clap Metronome
+        </button>
+      </div>
+
+      <div id="slate" class="slate">
+        <div>
+          <strong>60fps Frame Counter &amp; Clap Flash</strong>
+          <div style="color: var(--muted); font-size: 13px">
+            Flashes green on frame 00 every second (1 frame at 60fps = 16.67 ms)
+          </div>
+        </div>
+        <div id="clock" class="clock">00:00.000 · F00</div>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <label for="rawSelect">Panel A — Raw Physical Webcam</label>
+          <select id="rawSelect"></select>
+          <video id="rawVideo" autoplay playsinline muted></video>
+        </section>
+        <section class="card">
+          <label for="aiSelect"
+            >Panel B — AI Output (LiveSwap Camera / OBS Virtual Camera)</label
+          >
+          <select id="aiSelect"></select>
+          <video id="aiVideo" autoplay playsinline muted></video>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 18px">
+        <strong>Frame-to-Millisecond OBS Offset Calculator</strong>
+        <div class="calc">
+          <div>
+            <label for="fpsInput">Phone recording frame rate (fps)</label>
+            <input id="fpsInput" type="number" min="24" max="240" value="60" />
+          </div>
+          <div>
+            <label for="framesInput"
+              >Frame difference (Panel B minus Panel A)</label
+            >
+            <input id="framesInput" type="number" min="0" max="120" value="8" />
+          </div>
+          <div id="offsetResult" class="result">
+            OBS Mic Sync Offset: +133 ms
+          </div>
+        </div>
+        <p style="margin: 12px 0 0; color: var(--muted); font-size: 13.5px">
+          Apply this value in
+          <strong>OBS Studio → Audio Mixer → Gear Icon → Advanced Audio Properties → Sync Offset</strong>
+          on your microphone track. Need virtual camera routing instructions?
+          See
+          <a href="https://liveswap.ai/ai-face-swap-camera"
+            >liveswap.ai/ai-face-swap-camera</a
+          >.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      const rawSelect = document.getElementById('rawSelect');
+      const aiSelect = document.getElementById('aiSelect');
+      const rawVideo = document.getElementById('rawVideo');
+      const aiVideo = document.getElementById('aiVideo');
+      const unlockBtn = document.getElementById('unlockBtn');
+      const metronomeBtn = document.getElementById('metronomeBtn');
+      const slate = document.getElementById('slate');
+      const clock = document.getElementById('clock');
+      const fpsInput = document.getElementById('fpsInput');
+      const framesInput = document.getElementById('framesInput');
+      const offsetResult = document.getElementById('offsetResult');
+
+      const streams = new Map();
+      let audioCtx = null;
+      let metronomeOn = false;
+      let lastSecond = -1;
+
+      function updateCalc() {
+        const fps = Math.max(1, Number(fpsInput.value) || 60);
+        const frames = Math.max(0, Number(framesInput.value) || 0);
+        const ms = Math.round((frames / fps) * 1000);
+        offsetResult.textContent = `OBS Mic Sync Offset: +${ms} ms`;
+      }
+      fpsInput.addEventListener('input', updateCalc);
+      framesInput.addEventListener('input', updateCalc);
+
+      function playClick() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = 1000;
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          audioCtx.currentTime + 0.04
+        );
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      }
+
+      function tick(now) {
+        const totalSec = Math.floor(now / 1000);
+        const ms = Math.floor(now % 1000);
+        const frame60 = Math.floor((ms / 1000) * 60);
+        const mm = String(Math.floor(totalSec / 60) % 60).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        clock.textContent = `${mm}:${ss}.${String(ms).padStart(3, '0')} · F${String(frame60).padStart(2, '0')}`;
+        if (metronomeOn) {
+          if (totalSec !== lastSecond) {
+            lastSecond = totalSec;
+            playClick();
+          }
+          slate.classList.toggle('is-beat', ms < 90);
+        } else {
+          slate.classList.remove('is-beat');
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      async function openDevice(selectEl, videoEl, key) {
+        const prev = streams.get(key);
+        if (prev) prev.getTracks().forEach((t) => t.stop());
+        if (!selectEl.value) return;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: selectEl.value } },
+          audio: false,
+        });
+        streams.set(key, stream);
+        videoEl.srcObject = stream;
+      }
+
+      unlockBtn.addEventListener('click', async () => {
+        const temp = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+        temp.getTracks().forEach((t) => t.stop());
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(
+          (d) => d.kind === 'videoinput'
+        );
+        for (const sel of [rawSelect, aiSelect]) {
+          sel.innerHTML = '';
+          devices.forEach((d, idx) => {
+            const opt = document.createElement('option');
+            opt.value = d.deviceId;
+            opt.textContent = d.label || `Camera ${idx + 1}`;
+            sel.appendChild(opt);
+          });
+        }
+        const virtualIdx = devices.findIndex((d) =>
+          /liveswap|obs|virtual/i.test(d.label)
+        );
+        if (virtualIdx >= 0) aiSelect.selectedIndex = virtualIdx;
+        await openDevice(rawSelect, rawVideo, 'raw');
+        if (devices.length > 1) await openDevice(aiSelect, aiVideo, 'ai');
+      });
+
+      rawSelect.addEventListener('change', () =>
+        openDevice(rawSelect, rawVideo, 'raw')
+      );
+      aiSelect.addEventListener('change', () =>
+        openDevice(aiSelect, aiVideo, 'ai')
+      );
+
+      metronomeBtn.addEventListener('click', () => {
+        if (!audioCtx) audioCtx = new AudioContext();
+        metronomeOn = !metronomeOn;
+        metronomeBtn.textContent = metronomeOn
+          ? 'Stop Clap Metronome'
+          : '2. Start 1-Second Clap Metronome';
+      });
+    </script>
+  </body>
+</html>
